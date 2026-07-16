@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv
+*.db
+backend/data.db
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+build/
+dist/
+
+# Configuration and Keys
+.env
+backend/.env
+frontend/.env.local
+.env.production
+.env.development
+.env.staging
+
+# Dynamic Screenshots
+backend/static/screenshots/asset_*_scan_*.png
+backend/static/screenshots/asset_*_latest.png
+backend/static/screenshots/asset_*_baseline_*.png
+
+# System Files
+.DS_Store
+Thumbs.db

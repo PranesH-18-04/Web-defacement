@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DefaceGuard | Vulnerability Assessment & Defacement Monitor</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;855&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Outfit', sans-serif;
+      background-color: #020617; /* Slate-950 */
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-accent {
+      background: rgba(99, 102, 241, 0.08);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+    }
+    .glass-hover:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(99, 102, 241, 0.35);
+      box-shadow: 0 0 15px rgba(99, 102, 241, 0.15);
+      transition: all 0.3s ease-in-out;
+    }
+    .pulse-glow {
+      animation: pulse-glow-anim 2s infinite alternate;
+    }
+    @keyframes pulse-glow-anim {
+      from { box-shadow: 0 0 10px rgba(239, 68, 68, 0.2); }
+      to { box-shadow: 0 0 25px rgba(239, 68, 68, 0.5); }
+    }
+  </style>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              950: '#020617'
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen text-slate-100 relative overflow-x-hidden">
+
+  <!-- Ambient BG Glows -->
+  <div class="absolute top-[-20%] left-[-10%] w-[500px] h-[500px] rounded-full bg-indigo-500/10 blur-[120px] pointer-events-none"></div>
+  <div class="absolute bottom-[-15%] right-[-10%] w-[600px] h-[600px] rounded-full bg-purple-500/10 blur-[130px] pointer-events-none"></div>
+
+  <!-- AUTHENTICATION CONTAINER (LOGIN/REGISTER) -->
+  <div id="auth-container" class="min-h-screen flex items-center justify-center p-4 relative z-10">
+    <div class="w-full max-w-md rounded-2xl glass p-8 shadow-2xl relative border border-slate-800">
+      <div class="flex flex-col items-center gap-2 mb-8">
+        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 shadow-lg">
+          <i data-lucide="shield" class="h-6 w-6 text-white"></i>
+        </div>
+        <h2 class="text-2xl font-bold tracking-tight text-white mt-2">DefaceGuard</h2>
+        <p class="text-xs text-slate-400 text-center">Website Defacement Detection & Vulnerability Assessment Platform</p>
+      </div>
+
+      <div id="auth-alert" class="hidden flex items-center gap-2 rounded-lg bg-red-950/50 border border-red-500/30 p-3 text-xs text-red-200 mb-6">
+        <i data-lucide="alert-triangle" class="h-4 w-4 text-red-400 shrink-0"></i>
+        <p id="auth-alert-text"></p>
+      </div>
+
+      <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Email Address</label>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
+              <i data-lucide="mail" class="h-4 w-4"></i>
+            </span>
+            <input type="email" id="auth-email" required placeholder="admin@domain.com" class="w-full rounded-xl bg-slate-900 border border-slate-800 py-2.5 pl-10 pr-4 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Password</label>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
+              <i data-lucide="lock" class="h-4 w-4"></i>
+            </span>
+            <input type="password" id="auth-password" required placeholder="••••••••" class="w-full rounded-xl bg-slate-900 border border-slate-800 py-2.5 pl-10 pr-4 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+          </div>
+        </div>
+
+        <div id="auth-role-group" class="hidden">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Platform Role</label>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
+              <i data-lucide="users" class="h-4 w-4"></i>
+            </span>
+            <select id="auth-role" class="w-full rounded-xl bg-slate-900 border border-slate-800 py-2.5 pl-10 pr-4 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 appearance-none">
+              <option value="VIEWER">Viewer (Read Only)</option>
+              <option value="ENGINEER">Security Engineer</option>
+              <option value="ADMIN">Administrator</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" id="auth-submit-btn" class="w-full flex items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white shadow-lg hover:bg-indigo-500 transition-all cursor-pointer">
+          Authenticate Engine
+          <i data-lucide="arrow-right" class="h-4 w-4"></i>
+        </button>
+      </form>
+
+      <div class="mt-6 text-center">
+        <button id="auth-toggle-btn" onclick="toggleAuthMode()" class="text-xs text-slate-400 hover:text-indigo-400">
+          First-time setup? Register new credentials
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLATFORM CORE CONTAINER (HIDDEN UNTIL AUTHENTICATED) -->
+  <div id="platform-container" class="hidden min-h-screen relative z-10 pb-12">
+    
+    <!-- Top Nav -->
+    <nav class="border-b border-slate-900 bg-slate-950/80 backdrop-blur sticky top-0 z-50">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16 items-center">
+          <div class="flex items-center gap-8">
+            <div class="flex items-center gap-2">
+              <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600">
+                <i data-lucide="shield" class="h-5 w-5 text-white"></i>
+              </div>
+              <span class="font-bold text-lg text-white tracking-wider">DefaceGuard</span>
+            </div>
+            <div class="hidden md:flex gap-4">
+              <button onclick="switchTab('dashboard')" class="nav-tab text-indigo-400 font-medium text-sm px-2 py-1">Dashboard</button>
+              <button onclick="switchTab('assets')" class="nav-tab text-slate-400 hover:text-white font-medium text-sm px-2 py-1 transition-all">Assets</button>
+              <button id="nav-logs" onclick="switchTab('logs')" class="nav-tab hidden text-slate-400 hover:text-white font-medium text-sm px-2 py-1 transition-all">Audit Logs</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-4">
+            <div class="text-right">
+              <p id="user-email-display" class="text-xs text-slate-300 font-medium"></p>
+              <span id="user-role-badge" class="inline-flex items-center rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-medium text-indigo-400 border border-indigo-500/25"></span>
+            </div>
+            <button onclick="handleLogout()" class="flex items-center justify-center h-9 w-9 rounded-lg border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-900 transition-all cursor-pointer">
+              <i data-lucide="log-out" class="h-4 w-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- TAB: DASHBOARD -->
+    <div id="tab-dashboard" class="tab-content max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 space-y-8">
+      
+      <!-- Stats Title -->
+      <div class="flex justify-between items-center">
+        <div>
+          <h1 class="text-3xl font-extrabold text-white tracking-tight">Security Command Center</h1>
+          <p class="text-sm text-slate-400">Real-time defacement monitoring and active security auditing.</p>
+        </div>
+        <button onclick="loadDashboardData()" class="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/40 px-4 py-2 text-sm font-semibold text-slate-300 hover:bg-slate-900 hover:text-white transition-all cursor-pointer">
+          <i data-lucide="refresh-cw" class="h-4 w-4"></i>
+          Refresh Status
+        </button>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div class="rounded-2xl glass p-5 border border-slate-800">
+          <div class="flex justify-between items-start">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Total Assets</span>
+            <i data-lucide="globe" class="h-4 w-4 text-indigo-400"></i>
+          </div>
+          <p id="stat-total" class="text-3xl font-bold text-white mt-2">0</p>
+        </div>
+        
+        <div class="rounded-2xl glass p-5 border border-slate-800">
+          <div class="flex justify-between items-start">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Healthy Assets</span>
+            <i data-lucide="check-circle" class="h-4 w-4 text-emerald-400"></i>
+          </div>
+          <p id="stat-healthy" class="text-3xl font-bold text-emerald-400 mt-2">0</p>
+        </div>
+
+        <div id="stat-defaced-card" class="rounded-2xl glass p-5 border border-slate-800 transition-all">
+          <div class="flex justify-between items-start">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Defaced Sites</span>
+            <i data-lucide="alert-octagon" class="h-4 w-4 text-slate-400" id="stat-defaced-icon"></i>
+          </div>
+          <p id="stat-defaced" class="text-3xl font-bold text-red-500 mt-2">0</p>
+        </div>
+
+        <div class="rounded-2xl glass p-5 border border-slate-800">
+          <div class="flex justify-between items-start">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Vulnerable (High)</span>
+            <i data-lucide="alert-triangle" class="h-4 w-4 text-amber-500"></i>
+          </div>
+          <p id="stat-vulnerable" class="text-3xl font-bold text-amber-500 mt-2">0</p>
+        </div>
+
+        <div class="rounded-2xl glass p-5 border border-slate-800">
+          <div class="flex justify-between items-start">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Warnings</span>
+            <i data-lucide="activity" class="h-4 w-4 text-yellow-400"></i>
+          </div>
+          <p id="stat-warning" class="text-3xl font-bold text-yellow-400 mt-2">0</p>
+        </div>
+      </div>
+
+      <!-- Charts & Assets -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Chart -->
+        <div class="lg:col-span-1 rounded-2xl glass p-6 border border-slate-800 flex flex-col">
+          <h3 class="font-bold text-white text-base">Security Distribution</h3>
+          <p class="text-xs text-slate-400 mt-1 mb-6">Threat level breakdown of monitored targets.</p>
+          <div class="relative h-48 w-full flex items-center justify-center">
+            <canvas id="distributionChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Quick assets table -->
+        <div class="lg:col-span-2 rounded-2xl glass p-6 border border-slate-800 space-y-4">
+          <div class="flex justify-between items-center">
+            <div>
+              <h3 className="font-bold text-white text-base">Monitored Assets</h3>
+              <p class="text-xs text-slate-400 mt-1">Status of current active targets.</p>
+            </div>
+            <button onclick="switchTab('assets')" class="text-indigo-400 hover:text-indigo-300 text-xs font-semibold flex items-center gap-1">
+              Manage Assets
+              <i data-lucide="arrow-up-right" class="h-3.5 w-3.5"></i>
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-300">
+              <thead class="bg-slate-900/40 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                <tr>
+                  <th class="p-3 rounded-l-xl">Asset Details</th>
+                  <th class="p-3">Status</th>
+                  <th class="p-3">Interval</th>
+                  <th class="p-3 rounded-r-xl text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-assets-tbody" class="divide-y divide-slate-900">
+                <!-- Dynamic Content -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent audit logs -->
+      <div class="rounded-2xl glass p-6 border border-slate-800 space-y-4">
+        <div>
+          <h3 class="font-bold text-white text-base flex items-center gap-2">
+            <i data-lucide="terminal" class="h-4.5 w-4.5 text-indigo-400"></i>
+            Immutable System Audit Logs
+          </h3>
+          <p class="text-xs text-slate-400 mt-1">Tamper-evident cryptographically chained ledger logs.</p>
+        </div>
+        <div id="dashboard-activities" class="space-y-2">
+          <!-- Dynamic Content -->
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: ASSETS -->
+    <div id="tab-assets" class="tab-content hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 space-y-6">
+      
+      <div class="flex justify-between items-center">
+        <div>
+          <h1 class="text-3xl font-extrabold text-white tracking-tight">Monitored Web Assets</h1>
+          <p class="text-sm text-slate-400 mt-1">Register domains, configure scanning parameters, and audit snapshots.</p>
+        </div>
+        <button id="add-asset-btn" onclick="openAddAssetModal()" class="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg hover:bg-indigo-500 transition-all cursor-pointer">
+          <i data-lucide="plus" class="h-4.5 w-4.5"></i>
+          Register Domain
+        </button>
+      </div>
+
+      <div class="rounded-2xl glass border border-slate-800 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="bg-slate-900/60 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+              <tr>
+                <th class="p-4">Asset Details</th>
+                <th class="p-4">Target Domain URL</th>
+                <th class="p-4">Scan Period</th>
+                <th class="p-4">Security Status</th>
+                <th class="p-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="assets-tbody" class="divide-y divide-slate-900">
+              <!-- Dynamic Content -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: LOGS -->
+    <div id="tab-logs" class="tab-content hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 space-y-6">
+      <div class="flex justify-between items-center">
+        <div>
+          <h1 class="text-3xl font-extrabold text-white tracking-tight flex items-center gap-2">
+            <i data-lucide="terminal" class="h-7 w-7 text-indigo-400"></i>
+            Cryptographic Audit Trail
+          </h1>
+          <p class="text-sm text-slate-400 mt-1">Immutable ledger verification checks using mathematical hash chaining.</p>
+        </div>
+        <button onclick="verifyLogs()" class="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg hover:bg-indigo-500 transition-all cursor-pointer">
+          <i data-lucide="shield-check" class="h-4.5 w-4.5"></i>
+          Verify Chain Integrity
+        </button>
+      </div>
+
+      <!-- Verification Alert -->
+      <div id="verify-alert" class="hidden flex items-start gap-3 rounded-2xl border p-4 text-sm">
+        <!-- Dynamic content -->
+      </div>
+
+      <!-- Audit Logs Table -->
+      <div class="rounded-2xl glass border border-slate-800 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="bg-slate-900/60 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+              <tr>
+                <th class="p-4">ID</th>
+                <th class="p-4">Timestamp</th>
+                <th class="p-4">Action</th>
+                <th class="p-4">Client IP</th>
+                <th class="p-4">Payload Details</th>
+                <th class="p-4">Cryptographic Hash</th>
+              </tr>
+            </thead>
+            <tbody id="logs-tbody" class="divide-y divide-slate-900">
+              <!-- Dynamic Content -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD ASSET -->
+  <div id="add-asset-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl glass p-6 border border-slate-800 shadow-2xl relative">
+      <button onclick="closeAddAssetModal()" class="absolute right-4 top-4 text-slate-500 hover:text-white">
+        <i data-lucide="x" class="h-5 w-5"></i>
+      </button>
+      <h3 class="text-lg font-bold text-white mb-2">Register Monitored Asset</h3>
+      <p class="text-xs text-slate-400 mb-4">Input details below. Initial baseline checks are executed immediately.</p>
+      
+      <div id="modal-alert" class="hidden flex items-center gap-2 rounded-lg bg-red-950/50 border border-red-500/30 p-3 text-xs text-red-200 mb-4">
+        <i data-lucide="alert-triangle" class="h-4 w-4 text-red-400 shrink-0"></i>
+        <p id="modal-alert-text"></p>
+      </div>
+
+      <form onsubmit="handleAddAsset(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Asset Name</label>
+          <input type="text" id="asset-name" required placeholder="Corporate Homepage" class="w-full rounded-xl bg-slate-900 border border-slate-800 py-2 px-3 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Target URL</label>
+          <input type="url" id="asset-url" required placeholder="https://company.com" class="w-full rounded-xl bg-slate-900 border border-slate-800 py-2 px-3 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 font-mono">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Scan Interval (Minutes)</label>
+          <input type="number" id="asset-interval" required min="5" value="60" class="w-full rounded-xl bg-slate-900 border border-slate-800 py-2 px-3 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+        </div>
+        <button type="submit" class="w-full flex items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-lg hover:bg-indigo-500 transition-all cursor-pointer mt-4">
+          Verify & Register
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ASSET DETAILS (DEEP DIVE REPORT) -->
+  <div id="details-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
+    <div class="w-full max-w-5xl rounded-2xl glass p-6 border border-slate-800 shadow-2xl relative my-8">
+      <button onclick="closeDetailsModal()" class="absolute right-4 top-4 text-slate-500 hover:text-white">
+        <i data-lucide="x" class="h-5 w-5"></i>
+      </button>
+
+      <div class="flex items-center gap-3 mb-6">
+        <h3 id="detail-name" class="text-xl font-bold text-white">Asset Details</h3>
+        <span id="detail-status" class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium border"></span>
+      </div>
+
+      <!-- Main Modal Content Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Snapshot visual Diff -->
+        <div class="lg:col-span-3 rounded-xl bg-slate-900/40 border border-slate-800 p-5 space-y-3">
+          <h4 class="font-semibold text-white text-xs uppercase tracking-wider">Visual Defacement Engine</h4>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-slate-850 overflow-hidden bg-slate-950">
+              <span class="text-[10px] font-semibold text-slate-400 p-2 border-b border-slate-800 block">Baseline Snapshot (Authorized)</span>
+              <div class="aspect-video bg-slate-900 flex items-center justify-center text-slate-600">
+                <img id="detail-img-baseline" class="object-cover w-full h-full hidden" alt="Baseline Snapshot">
+                <div id="detail-img-baseline-placeholder"><i data-lucide="globe" class="h-8 w-8"></i></div>
+              </div>
+            </div>
+            <div class="rounded-lg border border-slate-850 overflow-hidden bg-slate-950">
+              <span class="text-[10px] font-semibold text-slate-400 p-2 border-b border-slate-800 block flex justify-between">
+                <span>Latest Scan Snapshot</span>
+                <span id="detail-diff-percentage" class="text-indigo-400 font-bold"></span>
+              </span>
+              <div class="aspect-video bg-slate-900 flex items-center justify-center text-slate-600">
+                <img id="detail-img-latest" class="object-cover w-full h-full hidden" alt="Latest Snapshot">
+                <div id="detail-img-latest-placeholder"><i data-lucide="globe" class="h-8 w-8"></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Left side reports (Headers/Ports/SSL) -->
+        <div class="lg:col-span-2 space-y-6">
+          
+          <!-- AI virtual security analyst -->
+          <div class="rounded-xl border border-indigo-500/30 bg-gradient-to-br from-indigo-950/20 to-purple-950/20 p-5 space-y-4">
+            <div class="flex justify-between items-center">
+              <div class="flex items-center gap-2">
+                <i data-lucide="key-round" class="h-5 w-5 text-indigo-400"></i>
+                <h4 class="font-bold text-white">AI Virtual Security Analyst</h4>
+              </div>
+              <span id="detail-ai-threat" class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold"></span>
+            </div>
+            <div id="detail-ai-prioritization" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <!-- Dynamic risks -->
+            </div>
+            <div class="rounded-xl bg-slate-950 border border-slate-850 p-4 font-mono text-[11px] text-slate-300 max-h-56 overflow-y-auto">
+              <span class="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider block mb-2">Remediation Playbook</span>
+              <div id="detail-ai-playbook" class="whitespace-pre-wrap leading-relaxed"></div>
+            </div>
+          </div>
+
+          <!-- HTTP headers -->
+          <div class="rounded-xl bg-slate-900/40 border border-slate-800 p-5 space-y-3">
+            <div class="flex justify-between items-center border-b border-slate-850 pb-2">
+              <h4 class="font-semibold text-white text-xs uppercase tracking-wider">HTTP Security Headers</h4>
+              <span id="detail-header-grade" class="rounded px-1.5 py-0.25 text-xs font-bold"></span>
+            </div>
+            <div id="detail-headers-list" class="space-y-2">
+              <!-- Dynamic headers -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right side details (Ports/SSL/Tech) -->
+        <div class="lg:col-span-1 space-y-6">
+          <!-- Port scan -->
+          <div class="rounded-xl bg-slate-900/40 border border-slate-800 p-5 space-y-3">
+            <h4 class="font-semibold text-white text-xs uppercase tracking-wider">Active Port Scans</h4>
+            <div id="detail-ports-list" class="space-y-2">
+              <!-- Dynamic ports -->
+            </div>
+          </div>
+
+          <!-- SSL Certificate -->
+          <div class="rounded-xl bg-slate-900/40 border border-slate-800 p-5 space-y-3">
+            <h4 class="font-semibold text-white text-xs uppercase tracking-wider">SSL/TLS Configuration</h4>
+            <div class="space-y-2 text-xs" id="detail-ssl-body">
+              <!-- Dynamic SSL -->
+            </div>
+          </div>
+
+          <!-- Technologies exposed -->
+          <div class="rounded-xl bg-slate-900/40 border border-slate-800 p-5 space-y-3">
+            <h4 class="font-semibold text-white text-xs uppercase tracking-wider">Exposed Server Signatures</h4>
+            <div class="space-y-2 text-xs" id="detail-tech-body">
+              <!-- Dynamic Tech -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPTING LOGIC -->
+  <script>
+    const API_URL = ""; // Relative path to FastAPI backend
+    let currentTab = 'dashboard';
+    let chartInstance = null;
+
+    // Check auth on startup
+    window.onload = function() {
+      const token = localStorage.getItem("token");
+      if (token) {
+        showPlatform();
+      } else {
+        showAuth();
+      }
+      lucide.createIcons();
+    }
+
+    function getHeaders() {
+      const token = localStorage.getItem("token");
+      return {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      };
+    }
+
+    // Toggle login/register forms
+    let isLoginMode = true;
+    function toggleAuthMode() {
+      isLoginMode = !isLoginMode;
+      const selectRole = document.getElementById("auth-role-group");
+      const btn = document.getElementById("auth-submit-btn");
+      const toggle = document.getElementById("auth-toggle-btn");
+      if (isLoginMode) {
+        selectRole.classList.add("hidden");
+        btn.innerHTML = 'Authenticate Engine <i data-lucide="arrow-right" class="h-4 w-4 ml-1 inline"></i>';
+        toggle.innerText = 'First-time setup? Register new credentials';
+      } else {
+        selectRole.classList.remove("hidden");
+        btn.innerHTML = 'Register Credentials <i data-lucide="plus" class="h-4 w-4 ml-1 inline"></i>';
+        toggle.innerText = 'Already have a key? Return to login';
+      }
+      lucide.createIcons();
+    }
+
+    async function handleAuth(e) {
+      e.preventDefault();
+      const alertDiv = document.getElementById("auth-alert");
+      const alertTxt = document.getElementById("auth-alert-text");
+      alertDiv.classList.add("hidden");
+
+      const email = document.getElementById("auth-email").value;
+      const password = document.getElementById("auth-password").value;
+      const role = document.getElementById("auth-role").value;
+
+      try {
+        if (isLoginMode) {
+          const resp = await fetch("/api/auth/login-json", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password })
+          });
+          
+          if (!resp.ok) {
+            const data = await resp.json();
+            throw new Error(data.detail || "Authentication failed");
+          }
+
+          const data = await resp.json();
+          localStorage.setItem("token", data.access_token);
+          localStorage.setItem("role", data.role);
+          localStorage.setItem("email", data.email);
+          
+          showPlatform();
+        } else {
+          const resp = await fetch("/api/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password, role })
+          });
+
+          if (!resp.ok) {
+            const data = await resp.json();
+            throw new Error(data.detail || "Registration failed");
+          }
+          
+          alertTxt.innerText = "Account created successfully! Please login.";
+          alertDiv.classList.remove("hidden");
+          alertDiv.className = alertDiv.className.replace("bg-red-950/50 border-red-500/30 text-red-200", "bg-emerald-950/50 border-emerald-500/30 text-emerald-200");
+          toggleAuthMode();
+        }
+      } catch (err) {
+        alertTxt.innerText = err.message;
+        alertDiv.classList.remove("hidden");
+        alertDiv.className = alertDiv.className.replace("bg-emerald-950/50 border-emerald-500/30 text-emerald-200", "bg-red-950/50 border-red-500/30 text-red-200");
+      }
+    }
+
+    function handleLogout() {
+      localStorage.clear();
+      showAuth();
+    }
+
+    function showAuth() {
+      document.getElementById("auth-container").classList.remove("hidden");
+      document.getElementById("platform-container").classList.add("hidden");
+    }
+
+    function showPlatform() {
+      document.getElementById("auth-container").classList.add("hidden");
+      document.getElementById("platform-container").classList.remove("hidden");
+      
+      const email = localStorage.getItem("email");
+      const role = localStorage.getItem("role");
+      
+      document.getElementById("user-email-display").innerText = email;
+      document.getElementById("user-role-badge").innerText = role;
+
+      if (role === "ADMIN") {
+        document.getElementById("nav-logs").classList.remove("hidden");
+      } else {
+        document.getElementById("nav-logs").classList.add("hidden");
+      }
+
+      // If user is a Viewer, hide Register Domain buttons
+      if (role === "VIEWER") {
+        document.getElementById("add-asset-btn").classList.add("hidden");
+      } else {
+        document.getElementById("add-asset-btn").classList.remove("hidden");
+      }
+
+      switchTab('dashboard');
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+      document.getElementById("tab-" + tabName).classList.remove("hidden");
+
+      // nav styles
+      document.querySelectorAll(".nav-tab").forEach(el => {
+        el.className = el.className.replace("text-indigo-400", "text-slate-400 hover:text-white");
+      });
+      // highlight active tab
+      event?.target?.className ? event.target.className = event.target.className.replace("text-slate-400 hover:text-white", "text-indigo-400") : null;
+
+      if (tabName === 'dashboard') {
+        loadDashboardData();
+      } else if (tabName === 'assets') {
+        loadAssetsData();
+      } else if (tabName === 'logs') {
+        loadLogsData();
+      }
+    }
+
+    // ----------------- DASHBOARD VIEW -----------------
+    async function loadDashboardData() {
+      try {
+        const resp = await fetch("/api/dashboard/stats", { headers: getHeaders() });
+        if (!resp.ok) return handleExpiredSession();
+        const data = await resp.json();
+
+        document.getElementById("stat-total").innerText = data.total_assets;
+        
+        const dist = data.status_distribution;
+        document.getElementById("stat-healthy").innerText = dist.HEALTHY;
+        document.getElementById("stat-defaced").innerText = dist.DEFACED;
+        document.getElementById("stat-vulnerable").innerText = data.vulnerable_assets_count;
+        document.getElementById("stat-warning").innerText = dist.WARNING;
+
+        // Visual alerts for defacement
+        const card = document.getElementById("stat-defaced-card");
+        const icon = document.getElementById("stat-defaced-icon");
+        if (dist.DEFACED > 0) {
+          card.className = card.className.replace("border-slate-800", "border-red-500/50 shadow-md shadow-red-500/5 pulse-glow bg-red-950/10");
+          icon.className = "h-4 w-4 text-red-500 shrink-0";
+        } else {
+          card.className = "rounded-2xl glass p-5 border border-slate-800 transition-all";
+          icon.className = "h-4 w-4 text-slate-400 shrink-0";
+        }
+
+        // Render Chart.js
+        renderChart(dist);
+
+        // Render activities
+        const actDiv = document.getElementById("dashboard-activities");
+        actDiv.innerHTML = "";
+        data.recent_activities.forEach(act => {
+          actDiv.innerHTML += `
+            <div class="flex justify-between items-center rounded-xl bg-slate-900/30 border border-slate-900 p-3 text-xs">
+              <div class="flex items-center gap-3">
+                <span class="font-mono text-slate-500">#${act.id}</span>
+                <div>
+                  <span class="font-semibold text-white tracking-wide">${act.action}</span>
+                  <span class="text-slate-400"> by </span>
+                  <span class="text-indigo-300">${act.email}</span>
+                </div>
+              </div>
+              <div class="text-right text-slate-500">
+                <p>${act.ip_address}</p>
+                <p class="text-[10px]">${new Date(act.timestamp).toLocaleString()}</p>
+              </div>
+            </div>
+          `;
+        });
+
+        // Quick list of assets
+        const assetsResp = await fetch("/api/assets", { headers: getHeaders() });
+        const assets = await assetsResp.json();
+        const tbody = document.getElementById("dashboard-assets-tbody");
+        tbody.innerHTML = "";
+        
+        assets.slice(0, 4).forEach(asset => {
+          let badge = getStatusBadge(asset.status);
+          tbody.innerHTML += `
+            <tr class="hover:bg-slate-900/20 transition-colors">
+              <td class="p-3">
+                <div>
+                  <p class="font-semibold text-white text-sm">${asset.name}</p>
+                  <p class="text-xs text-slate-500 truncate max-w-xs">${asset.url}</p>
+                </div>
+              </td>
+              <td class="p-3">${badge}</td>
+              <td class="p-3 text-slate-400 text-xs">${asset.scan_interval}m</td>
+              <td class="p-3 text-right">
+                <button onclick="openAssetReport(${asset.id})" class="text-xs font-bold text-indigo-400 hover:text-indigo-300">
+                  Analyze report
+                </button>
+              </td>
+            </tr>
+          `;
+        });
+        
+        if (assets.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" class="text-center p-8 text-slate-500 text-xs">No assets registered yet.</td></tr>`;
+        }
+
+        lucide.createIcons();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function getStatusBadge(status) {
+      if (status === "HEALTHY") {
+        return `<span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 text-emerald-400 px-2 py-0.5 text-xs border border-emerald-500/20"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>HEALTHY</span>`;
+      } else if (status === "DEFACED") {
+        return `<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/10 text-rose-400 px-2 py-0.5 text-xs border border-rose-500/20 animate-pulse"><span class="h-1.5 w-1.5 rounded-full bg-rose-400"></span>DEFACED</span>`;
+      } else if (status === "VULNERABLE") {
+        return `<span class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 text-amber-400 px-2 py-0.5 text-xs border border-amber-500/20"><span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>VULNERABLE</span>`;
+      } else {
+        return `<span class="inline-flex items-center gap-1 rounded-full bg-yellow-500/10 text-yellow-400 px-2 py-0.5 text-xs border border-yellow-500/20"><span class="h-1.5 w-1.5 rounded-full bg-yellow-400"></span>WARNING</span>`;
+      }
+    }
+
+    function renderChart(dist) {
+      const ctx = document.getElementById('distributionChart').getContext('2d');
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+      chartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Healthy', 'Defaced', 'Vulnerable', 'Warning'],
+          datasets: [{
+            data: [dist.HEALTHY, dist.DEFACED, dist.VULNERABLE, dist.WARNING],
+            backgroundColor: ['#10b981', '#f43f5e', '#f59e0b', '#eab308'],
+            borderColor: '#020617',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: '#94a3b8', font: { family: 'Outfit', size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function handleExpiredSession() {
+      localStorage.clear();
+      showAuth();
+    }
+
+    // ----------------- ASSETS VIEW -----------------
+    async function loadAssetsData() {
+      try {
+        const resp = await fetch("/api/assets", { headers: getHeaders() });
+        const assets = await resp.json();
+        
+        const tbody = document.getElementById("assets-tbody");
+        tbody.innerHTML = "";
+        
+        const isReadOnly = localStorage.getItem("role") === "VIEWER";
+
+        assets.forEach(asset => {
+          let badge = getStatusBadge(asset.status);
+          let deleteBtn = isReadOnly ? "" : `
+            <button onclick="deleteAsset(${asset.id})" class="rounded-lg border border-slate-800 bg-slate-900/40 p-1.5 text-xs text-rose-400 hover:bg-rose-950/20 hover:border-rose-500/50 transition-all cursor-pointer">
+              <i data-lucide="trash-2" class="h-4 w-4"></i>
+            </button>
+          `;
+          let scanBtn = isReadOnly ? "" : `
+            <button onclick="triggerManualScan(${asset.id}, this)" class="rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-indigo-400 hover:border-indigo-500/50 hover:bg-slate-900 transition-all flex items-center gap-1 cursor-pointer">
+              <i data-lucide="play" class="h-3.5 w-3.5 fill-current"></i> Scan
+            </button>
+          `;
+
+          tbody.innerHTML += `
+            <tr class="hover:bg-slate-900/20 transition-colors">
+              <td class="p-4 font-semibold text-white">${asset.name}</td>
+              <td class="p-4 text-xs font-mono text-indigo-300 truncate max-w-xs">
+                <a href="${asset.url}" target="_blank" class="hover:underline flex items-center gap-1">
+                  <i data-lucide="globe" class="h-3.5 w-3.5 text-slate-500"></i> ${asset.url}
+                </a>
+              </td>
+              <td class="p-4 text-slate-400 text-xs">Every ${asset.scan_interval} mins</td>
+              <td class="p-4">${badge}</td>
+              <td class="p-4 text-right">
+                <div class="flex justify-end gap-2 items-center">
+                  <button onclick="openAssetReport(${asset.id})" class="rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-all">
+                    Reports
+                  </button>
+                  ${scanBtn}
+                  ${deleteBtn}
+                </div>
+              </td>
+            </tr>
+          `;
+        });
+        
+        if (assets.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="text-center p-12 text-slate-500 text-xs">No assets registered.</td></tr>`;
+        }
+        
+        lucide.createIcons();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // ----------------- AUDIT LOGS VIEW -----------------
+    async function loadLogsData() {
+      try {
+        const resp = await fetch("/api/logs", { headers: getHeaders() });
+        const logs = await resp.json();
+        
+        const tbody = document.getElementById("logs-tbody");
+        tbody.innerHTML = "";
+        
+        logs.forEach(log => {
+          tbody.innerHTML += `
+            <tr class="hover:bg-slate-900/10 transition-colors">
+              <td class="p-4 font-mono font-bold text-slate-500">#${log.id}</td>
+              <td class="p-4 text-xs text-slate-400 whitespace-nowrap">${new Date(log.timestamp).toLocaleString()}</td>
+              <td class="p-4 font-semibold text-white">${log.action}</td>
+              <td class="p-4 font-mono text-xs text-slate-400">${log.ip_address || "None"}</td>
+              <td class="p-4">
+                <div class="rounded bg-slate-900/60 p-2 font-mono text-[10px] text-slate-400 max-w-xs overflow-x-auto">
+                  ${JSON.stringify(log.metadata_json || {})}
+                </div>
+              </td>
+              <td class="p-4">
+                <div class="flex items-center gap-1 text-xs text-indigo-400">
+                  <i data-lucide="key" class="h-3 w-3 text-indigo-500/60 shrink-0"></i>
+                  <span class="font-mono text-[10px] truncate max-w-[120px]" title="${log.chain_hash}">${log.chain_hash}</span>
+                </div>
+              </td>
+            </tr>
+          `;
+        });
+        
+        if (logs.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="text-center p-12 text-slate-500 text-xs">No audit entries.</td></tr>`;
+        }
+        lucide.createIcons();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function verifyLogs() {
+      const alertDiv = document.getElementById("verify-alert");
+      alertDiv.className = "hidden flex items-start gap-3 rounded-2xl border p-4 text-sm";
+      
+      try {
+        const resp = await fetch("/api/logs/verify", { headers: getHeaders() });
+        const res = await resp.json();
+        
+        alertDiv.classList.remove("hidden");
+        
+        if (res.integrity_check_passed) {
+          alertDiv.classList.add("bg-emerald-950/20", "border-emerald-500/30", "text-emerald-200");
+          alertDiv.innerHTML = `
+            <i data-lucide="shield-check" class="h-6 w-6 text-emerald-400 shrink-0 mt-0.5"></i>
+            <div>
+              <h4 class="font-bold text-white">Cryptographic Check Passed</h4>
+              <p class="text-xs text-slate-400 mt-0.5">All log chain hashes calculated sequentially match. No deletion, alteration, or tampering detected.</p>
+            </div>
+          `;
+        } else {
+          alertDiv.classList.add("bg-rose-950/20", "border-rose-500/30", "text-rose-200");
+          alertDiv.innerHTML = `
+            <i data-lucide="shield-alert" class="h-6 w-6 text-rose-400 shrink-0 mt-0.5"></i>
+            <div>
+              <h4 class="font-bold text-white">Integrity Mismatch Detected!</h4>
+              <p class="text-xs text-slate-400 mt-0.5">Hash chaining has broken! Corrupted or altered log entries: <strong class="text-rose-300">${res.corrupted_record_ids?.map(id => "#" + id).join(", ")}</strong></p>
+            </div>
+          `;
+        }
+        lucide.createIcons();
+      } catch (err) {
+        alert("Integrity verification check failed.");
+      }
+    }
+
+    // ----------------- SCAN TRIGGERS & DELETE -----------------
+    async function triggerManualScan(id, btn) {
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="refresh-cw" class="h-3.5 w-3.5 animate-spin"></i> Running...`;
+      lucide.createIcons();
+
+      try {
+        const resp = await fetch(`/api/assets/${id}/scan`, { method: "POST", headers: getHeaders() });
+        if (!resp.ok) throw new Error("Could not queue scan");
+        alert("Scan task queued! Status will update shortly.");
+        
+        if (currentTab === 'dashboard') loadDashboardData();
+        else loadAssetsData();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+        lucide.createIcons();
+      }
+    }
+
+    async function deleteAsset(id) {
+      if (!confirm("Are you sure? This will delete all snapshots and scan history.")) return;
+      try {
+        const resp = await fetch(`/api/assets/${id}`, { method: "DELETE", headers: getHeaders() });
+        if (!resp.ok) throw new Error("Delete failed");
+        loadAssetsData();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // Modal Add Asset
+    function openAddAssetModal() {
+      document.getElementById("modal-alert").classList.add("hidden");
+      document.getElementById("add-asset-modal").classList.remove("hidden");
+    }
+    function closeAddAssetModal() {
+      document.getElementById("add-asset-modal").classList.add("hidden");
+    }
+
+    async function handleAddAsset(e) {
+      e.preventDefault();
+      const alertDiv = document.getElementById("modal-alert");
+      const alertTxt = document.getElementById("modal-alert-text");
+      alertDiv.classList.add("hidden");
+
+      const name = document.getElementById("asset-name").value;
+      const url = document.getElementById("asset-url").value;
+      const scan_interval = parseInt(document.getElementById("asset-interval").value);
+
+      try {
+        const resp = await fetch("/api/assets", {
+          method: "POST",
+          headers: getHeaders(),
+          body: JSON.stringify({ name, url, scan_interval })
+        });
+
+        if (!resp.ok) {
+          const data = await resp.json();
+          throw new Error(data.detail || "Asset registration failed");
+        }
+
+        closeAddAssetModal();
+        document.getElementById("asset-name").value = "";
+        document.getElementById("asset-url").value = "";
+        document.getElementById("asset-interval").value = "60";
+        
+        if (currentTab === 'dashboard') loadDashboardData();
+        else loadAssetsData();
+      } catch (err) {
+        alertTxt.innerText = err.message;
+        alertDiv.classList.remove("hidden");
+      }
+    }
+
+    // ----------------- REPORT MODAL (DEEP DIVE) -----------------
+    async function openAssetReport(id) {
+      try {
+        // Fetch asset
+        const assetResp = await fetch(`/api/assets/${id}`, { headers: getHeaders() });
+        const asset = await assetResp.json();
+        
+        // Fetch scans
+        const scansResp = await fetch(`/api/assets/${id}/scans`, { headers: getHeaders() });
+        const scans = await scansResp.json();
+
+        // Fetch snapshots
+        const snapsResp = await fetch(`/api/assets/${id}/snapshots`, { headers: getHeaders() });
+        const snapshots = await snapsResp.json();
+
+        // Render basic asset data
+        document.getElementById("detail-name").innerText = asset.name;
+        const statusSpan = document.getElementById("detail-status");
+        statusSpan.innerText = asset.status;
+        statusSpan.className = `inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium border ${
+          asset.status === "HEALTHY" ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" :
+          asset.status === "DEFACED" ? "bg-rose-500/10 text-rose-400 border-rose-500/20 animate-pulse" :
+          asset.status === "VULNERABLE" ? "bg-amber-500/10 text-amber-400 border-amber-500/20" :
+          "bg-yellow-500/10 text-yellow-400 border-yellow-500/20"
+        }`;
+
+        // Render images
+        const baselineImg = document.getElementById("detail-img-baseline");
+        const baselinePlace = document.getElementById("detail-img-baseline-placeholder");
+        const latestImg = document.getElementById("detail-img-latest");
+        const latestPlace = document.getElementById("detail-img-latest-placeholder");
+        const diffText = document.getElementById("detail-diff-percentage");
+        
+        diffText.innerText = "";
+        
+        if (snapshots.length > 0) {
+          const baseline = snapshots[snapshots.length - 1];
+          const latest = snapshots[0];
+          
+          baselineImg.src = baseline.image_url;
+          baselineImg.classList.remove("hidden");
+          baselinePlace.classList.add("hidden");
+          
+          latestImg.src = latest.image_url;
+          latestImg.classList.remove("hidden");
+          latestPlace.classList.add("hidden");
+        } else {
+          baselineImg.classList.add("hidden");
+          baselinePlace.classList.remove("hidden");
+          latestImg.classList.add("hidden");
+          latestPlace.classList.remove("hidden");
+        }
+
+        if (scans.length > 0) {
+          const latestScan = scans[0];
+          const report = latestScan.raw_results;
+          const ssl = report.ssl_report || {};
+          const headers = report.header_report || { missing: [], present: [], grade: "F" };
+          const ports = report.port_report || { open_ports: [], scanned_ports: [] };
+          const tech = report.tech_report || { detected_technologies: [] };
+          const deface = report.defacement_report || {};
+          const ai = report.ai_analysis || null;
+
+          if (deface.visual_similarity !== undefined) {
+            diffText.innerText = `Similarity: ${deface.visual_similarity.toFixed(2)}%`;
+            if (deface.is_defaced) {
+              diffText.className = "text-rose-400 font-bold animate-pulse";
+            } else {
+              diffText.className = "text-indigo-400 font-bold";
+            }
+          }
+
+          // AI virtual security analyst
+          const aiThreat = document.getElementById("detail-ai-threat");
+          const aiRisks = document.getElementById("detail-ai-prioritization");
+          const aiPlaybook = document.getElementById("detail-ai-playbook");
+          
+          aiRisks.innerHTML = "";
+          aiPlaybook.innerHTML = "";
+          
+          if (ai) {
+            aiThreat.classList.remove("hidden");
+            aiThreat.innerText = "Threat: " + ai.threat_level;
+            aiThreat.className = `inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${
+              ai.threat_level === "CRITICAL" ? "bg-red-500/20 text-red-300 border border-red-500/40" :
+              ai.threat_level === "HIGH" ? "bg-rose-500/20 text-rose-300 border border-rose-500/40" :
+              ai.threat_level === "MEDIUM" ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" :
+              "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+            }`;
+            
+            ai.risk_prioritization?.forEach(risk => {
+              aiRisks.innerHTML += `
+                <div class="rounded-xl bg-slate-950 border border-slate-900 p-3 text-[11px] leading-snug">
+                  <div class="flex justify-between font-bold text-white mb-0.5">
+                    <span>${risk.finding}</span>
+                    <span class="text-indigo-400 text-[9px]">${risk.severity}</span>
+                  </div>
+                  <p class="text-slate-400 text-[10px]">${risk.impact}</p>
+                </div>
+              `;
+            });
+            
+            aiPlaybook.innerText = ai.remediation_plan_markdown || "No playbook generated.";
+          } else {
+            aiThreat.classList.add("hidden");
+            aiRisks.innerHTML = `<div class="col-span-2 text-center text-slate-500 p-2 border border-dashed border-slate-850 rounded-xl">Risk Prioritization Unavailable</div>`;
+            aiPlaybook.innerText = "LLM security analyst key not configured in backend settings.";
+          }
+
+          // Headers
+          const hList = document.getElementById("detail-headers-list");
+          const hGrade = document.getElementById("detail-header-grade");
+          hGrade.innerText = "Grade: " + headers.grade;
+          hGrade.className = `rounded px-1.5 py-0.25 text-xs font-bold ${
+            headers.grade === "A" ? "bg-emerald-500/10 text-emerald-400" :
+            headers.grade === "B" ? "bg-emerald-500/10 text-emerald-300" :
+            headers.grade === "C" ? "bg-amber-500/10 text-amber-400" :
+            "bg-rose-500/10 text-rose-400"
+          }`;
+          
+          hList.innerHTML = "";
+          headers.present?.forEach(h => {
+            hList.innerHTML += `
+              <div class="flex justify-between items-start rounded-xl bg-slate-950 p-2.5 text-xs border border-slate-900">
+                <div>
+                  <div class="flex items-center gap-1">
+                    <i data-lucide="check" class="h-3.5 w-3.5 text-emerald-400 shrink-0"></i>
+                    <span class="font-bold text-white">${h.header}</span>
+                  </div>
+                  <p class="text-slate-500 text-[10px] mt-0.5">${h.description}</p>
+                </div>
+                <span class="font-mono text-[10px] text-indigo-400 max-w-[150px] truncate" title="${h.value}">${h.value}</span>
+              </div>
+            `;
+          });
+          
+          headers.missing?.forEach(h => {
+            hList.innerHTML += `
+              <div class="flex justify-between items-start rounded-xl bg-slate-950 p-2.5 text-xs border border-red-500/15">
+                <div>
+                  <div class="flex items-center gap-1">
+                    <i data-lucide="alert-octagon" class="h-3.5 w-3.5 text-red-400 shrink-0"></i>
+                    <span class="font-bold text-slate-300">${h.header}</span>
+                  </div>
+                  <p class="text-slate-500 text-[10px] mt-0.5">${h.description}</p>
+                </div>
+                <span class="inline-flex rounded px-1 text-[9px] font-semibold ${
+                  h.severity === 'High' ? 'bg-red-500/15 text-red-400' : 'bg-amber-500/15 text-amber-400'
+                }">${h.severity}</span>
+              </div>
+            `;
+          });
+
+          // Ports
+          const pList = document.getElementById("detail-ports-list");
+          pList.innerHTML = "";
+          ports.open_ports?.forEach(port => {
+            pList.innerHTML += `
+              <div class="flex justify-between items-center rounded-lg bg-red-950/20 border border-red-500/20 p-2 text-xs">
+                <span class="font-mono text-red-200">Port ${port}</span>
+                <span class="text-[9px] font-semibold text-red-400 uppercase">Open Service</span>
+              </div>
+            `;
+          });
+          if (ports.open_ports?.length === 0) {
+            pList.innerHTML = `
+              <div class="flex justify-between items-center rounded-lg bg-emerald-950/15 border border-emerald-500/10 p-2 text-xs">
+                <span class="font-mono text-slate-300">All Scanned Ports Closed</span>
+                <span class="text-[9px] font-semibold text-emerald-400 uppercase">Secure</span>
+              </div>
+            `;
+          }
+
+          // SSL
+          const sslBody = document.getElementById("detail-ssl-body");
+          if (ssl.status) {
+            sslBody.innerHTML = `
+              <div class="flex justify-between border-b border-slate-850 pb-1">
+                <span class="text-slate-400">Issuer:</span>
+                <span class="text-white font-mono truncate max-w-[120px]" title="${ssl.issuer}">${ssl.issuer}</span>
+              </div>
+              <div class="flex justify-between border-b border-slate-850 pb-1">
+                <span class="text-slate-400">Common Name:</span>
+                <span class="text-white font-mono truncate max-w-[120px]" title="${ssl.common_name}">${ssl.common_name}</span>
+              </div>
+              <div class="flex justify-between border-b border-slate-850 pb-1">
+                <span class="text-slate-400">Security:</span>
+                <span class="${ssl.status === 'healthy' ? 'text-emerald-400' : 'text-rose-400'} font-bold">${ssl.status.toUpperCase()}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Days Left:</span>
+                <span class="text-slate-200 font-bold">${ssl.days_remaining} days</span>
+              </div>
+            `;
+          } else {
+            sslBody.innerHTML = `<div class="text-slate-500 text-center py-2">No active SSL scan reports.</div>`;
+          }
+
+          // Tech
+          const techBody = document.getElementById("detail-tech-body");
+          techBody.innerHTML = "";
+          tech.detected_technologies?.forEach(t => {
+            techBody.innerHTML += `
+              <div class="flex justify-between border-b border-slate-850 pb-1 last:border-0">
+                <span class="text-slate-400">${t.source}:</span>
+                <span class="text-white font-mono text-[10px]">${t.value}</span>
+              </div>
+            `;
+          });
+          if (tech.detected_technologies?.length === 0) {
+            techBody.innerHTML = `<div class="text-slate-500 text-center py-2">No server headers exposed.</div>`;
+          }
+        } else {
+          document.getElementById("detail-ai-playbook").innerText = "No scan records run yet for this asset.";
+        }
+
+        document.getElementById("details-modal").classList.remove("hidden");
+        lucide.createIcons();
+      } catch (err) {
+        alert("Failed to load asset details: " + err.message);
+      }
+    }
+
+    function closeDetailsModal() {
+      document.getElementById("details-modal").classList.add("hidden");
+    }
+  </script>
+</body>
+</html>
